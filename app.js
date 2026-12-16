@@ -18,9 +18,9 @@
     return;
   }
   DB.campaigns.forEach((c) => { c.slug = slug(c.name); c.assets.forEach((a) => (a.campaign = c)); });
-  const ORDER = ["Ads", "Reels", "Instagram", "Web assets"];
+  const ORDER = ["Ads", "Reels", "Instagram", "Web assets", "Brand"];
   const CATS = ["All", ...ORDER.filter((c) => DB.campaigns.some((x) => x.category === c))];
-  const KINDS = [["all", "All"], ["static", "Statics"], ["video", "Videos"]];
+  const KINDS = [["all", "All"], ["static", "Statics"], ["video", "Videos"], ["file", "Files"]];
 
   // state lives in the hash: #/<campaign-slug>?cat=Ads&kind=video&q=nurse
   const state = () => {
@@ -49,18 +49,19 @@
 
   const tile = (a) => {
     const i = current.push(a) - 1;
-    const badge = a.kind === "video" ? `<span class="badge">${PLAY}${a.ext === "GIF" ? "GIF" : durFmt(a.dur)}</span>` : "";
-    const ar = a.w ? `${a.w} / ${a.h}` : "4 / 5";
+    const badge = a.kind === "video" ? `<span class="badge">${PLAY}${a.ext === "GIF" ? "GIF" : durFmt(a.dur)}</span>`
+      : a.kind === "file" ? `<span class="badge">${esc(a.ext)}</span>` : "";
+    const ar = a.w ? `${a.w} / ${a.h}` : a.tw ? `${a.tw} / ${a.th}` : "4 / 5";
     return `<button class="tile" type="button" data-i="${i}">
       <span class="ph" style="aspect-ratio:${ar}"><img src="${esc(a.thumb)}" alt="" loading="lazy">${badge}</span>
       <span class="t-name" title="${esc(a.file)}">${esc(a.name)}</span>
-      <span class="t-meta">${esc(a.ratio)} ${a.kind === "video" ? "video" : a.ext.toLowerCase()}, ${a.mb} MB</span>
+      <span class="t-meta">${[a.ratio, a.kind === "video" ? "video" : a.ext.toLowerCase()].filter(Boolean).join(" ")}, ${a.mb < 0.1 ? "<0.1" : a.mb} MB</span>
     </button>`;
   };
 
   const counts = (list) => {
-    const s = list.filter((a) => a.kind === "static").length, v = list.length - s;
-    return [s && plural(s, "static"), v && plural(v, "video")].filter(Boolean).join(", ");
+    const n = (k) => list.filter((a) => a.kind === k).length;
+    return [n("static") && plural(n("static"), "static"), n("video") && plural(n("video"), "video"), n("file") && plural(n("file"), "file")].filter(Boolean).join(", ");
   };
 
   function renderChrome(s) {
@@ -118,8 +119,8 @@
         <a class="crumb" href="#/${s.cat !== "All" ? "?cat=" + encodeURIComponent(s.cat) : ""}">${esc(c.category)}</a>
         <h1>${esc(c.name)}</h1><p>${counts(as) || "Nothing of this type"}. Updated ${dateFmt(c.updated)}</p></div>
         <a class="btn btn-primary" href="${folderUrl(c.id)}" target="_blank" rel="noopener">Open folder in Drive</a></div>
-      ${part("static", "Statics")}${part("video", "Videos")}
-      ${as.length ? "" : `<p class="empty"><strong>No ${s.kind === "video" ? "videos" : "statics"} in this campaign.</strong>Switch the type to All.</p>`}`;
+      ${part("static", "Statics")}${part("video", "Videos")}${part("file", "Files")}
+      ${as.length ? "" : `<p class="empty"><strong>No ${{ video: "videos", static: "statics", file: "files" }[s.kind]} in this campaign.</strong>Switch the type to All.</p>`}`;
   }
 
   function render() {
@@ -144,8 +145,8 @@
     $("#lbCamp").textContent = `${a.campaign.category} / ${a.campaign.name}${a.sub ? " / " + a.sub : ""}`;
     $("#lbName").textContent = a.name;
     $("#lbFile").textContent = a.file;
-    const rows = [["Type", a.kind === "video" ? `Video (${a.ext})` : `Static (${a.ext})`], ["Ratio", a.ratio], ["Size", a.w ? `${a.w} × ${a.h}` : ""],
-      ["Length", a.kind === "video" && a.dur ? durFmt(a.dur) : ""], ["File", `${a.mb} MB`], ["Updated", dateFmt(a.modified)]];
+    const rows = [["Type", `${{ video: "Video", static: "Static", file: "File" }[a.kind]} (${a.ext})`], ["Ratio", a.ratio], ["Size", a.w ? `${a.w} × ${a.h}` : ""],
+      ["Length", a.kind === "video" && a.dur ? durFmt(a.dur) : ""], ["File", `${a.mb < 0.1 ? "<0.1" : a.mb} MB`], ["Updated", dateFmt(a.modified)]];
     $("#lbSpecs").innerHTML = rows.filter((r) => r[1]).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("");
     const set = (el, href) => { el.href = href || "#"; el.setAttribute("aria-disabled", href ? "false" : "true"); };
     set($("#lbDl"), a.id && dlUrl(a.id));
