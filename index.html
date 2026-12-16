@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>PulseStrap Asset Database</title>
+<meta name="description" content="Every PulseStrap ad, reel, post and web asset by campaign, with links to view or download from Google Drive.">
+<link rel="icon" href="logo.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="app.css?v=3">
+</head>
+<body>
+<header class="topbar">
+  <div class="container topbar-in">
+    <a class="brand" href="#/" aria-label="PulseStrap Asset Database, home">
+      <img src="logo.svg" alt="" class="brand-logo" width="115" height="28">
+      <span class="brand-name">Asset Database</span>
+    </a>
+    <label class="search">
+      <span class="visually-hidden">Search assets</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+      <input id="q" type="search" placeholder="Search by name, like nurse or 9:16" autocomplete="off">
+    </label>
+    <a class="btn btn-ghost" id="rootLink" target="_blank" rel="noopener">Open Drive</a>
+  </div>
+  <nav class="container toolbar" aria-label="Filters">
+    <div class="tabs" id="cats" role="tablist"></div>
+    <div class="seg" id="kinds" role="radiogroup" aria-label="Asset type"></div>
+  </nav>
+</header>
+
+<main class="container" id="view">
+  <noscript><p class="empty">This page needs JavaScript to list the assets.</p></noscript>
+</main>
+
+<footer class="container foot">
+  <p id="built"></p>
+</footer>
+
+<dialog id="lb" aria-label="Asset preview">
+  <div class="lb-media" id="lbMedia"></div>
+  <aside class="lb-side">
+    <button class="icon-btn lb-close" id="lbClose" aria-label="Close preview">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+    <p class="lb-camp" id="lbCamp"></p>
+    <h2 id="lbName"></h2>
+    <p class="lb-file" id="lbFile"></p>
+    <dl class="specs" id="lbSpecs"></dl>
+    <div class="lb-actions">
+      <a class="btn btn-primary" id="lbDl" target="_blank" rel="noopener">Download</a>
+      <a class="btn" id="lbView" target="_blank" rel="noopener">View in Drive</a>
+      <a class="btn" id="lbFolder" target="_blank" rel="noopener">Open folder</a>
+      <button class="btn btn-ghost" id="lbCopy" type="button">Copy link</button>
+    </div>
+    <div class="lb-nav">
+      <button class="icon-btn" id="lbPrev" aria-label="Previous asset"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <span id="lbPos" class="num"></span>
+      <button class="icon-btn" id="lbNext" aria-label="Next asset"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+  </aside>
+</dialog>
+
+<script src="data.js?v=3"></script>
+<script src="app.js?v=3"></script>
+</body>
+</html>
