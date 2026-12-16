@@ -18,7 +18,7 @@
     return;
   }
   DB.campaigns.forEach((c) => { c.slug = slug(c.name); c.assets.forEach((a) => (a.campaign = c)); });
-  const ORDER = ["Ads", "Reels", "Instagram", "Web assets", "Brand"];
+  const ORDER = ["Ads", "Reels", "Instagram", "Web assets", "Product photos", "Brand"];
   const CATS = ["All", ...ORDER.filter((c) => DB.campaigns.some((x) => x.category === c))];
   const KINDS = [["all", "All"], ["static", "Statics"], ["video", "Videos"], ["file", "Files"]];
 
