@@ -18,7 +18,7 @@
     return;
   }
   DB.campaigns.forEach((c) => { c.slug = slug(c.name); c.assets.forEach((a) => (a.campaign = c)); });
-  const ORDER = ["Ads", "Reels", "Instagram", "Web assets", "Product photos", "Brand"];
+  const ORDER = ["Ads", "Reels", "Instagram", "Email marketing", "Web assets", "Product photos", "Brand"];
   const CATS = ["All", ...ORDER.filter((c) => DB.campaigns.some((x) => x.category === c))];
   const KINDS = [["all", "All"], ["static", "Statics"], ["video", "Videos"], ["file", "Files"]];
 
@@ -51,11 +51,13 @@
     const i = current.push(a) - 1;
     const badge = a.kind === "video" ? `<span class="badge">${PLAY}${a.ext === "GIF" ? "GIF" : durFmt(a.dur)}</span>`
       : a.kind === "file" ? `<span class="badge">${esc(a.ext)}</span>` : "";
-    const ar = a.w ? `${a.w} / ${a.h}` : a.tw ? `${a.tw} / ${a.th}` : "4 / 5";
+    let ar = a.w ? `${a.w} / ${a.h}` : a.tw ? `${a.tw} / ${a.th}` : "4 / 5";
+    const tall = a.w && a.h / a.w > 1.9; // long emails: show the top as a 9:16 card
+    if (tall) ar = "9 / 16";
     return `<button class="tile" type="button" data-i="${i}">
-      <span class="ph" style="aspect-ratio:${ar}"><img src="${esc(a.thumb)}" alt="" loading="lazy">${badge}</span>
+      <span class="ph${tall ? " tall" : ""}" style="aspect-ratio:${ar}"><img src="${esc(a.thumb)}" alt="" loading="lazy">${badge}</span>
       <span class="t-name" title="${esc(a.file)}">${esc(a.name)}</span>
-      <span class="t-meta">${[a.ratio, a.kind === "video" ? "video" : a.ext.toLowerCase()].filter(Boolean).join(" ")}, ${a.mb < 0.1 ? "<0.1" : a.mb} MB</span>
+      <span class="t-meta">${[a.sub && a.sub.replace(/\//g, " / ") + ",", a.ratio, a.kind === "video" ? "video" : a.ext.toLowerCase()].filter(Boolean).join(" ")}, ${a.mb < 0.1 ? "<0.1" : a.mb} MB</span>
     </button>`;
   };
 
@@ -90,7 +92,9 @@
       <p>${plural(camps.length, "campaign")}, ${counts(total) || "no assets"}. Straight from the client Drive.</p></div></div>`;
     const groups = s.cat === "All" ? CATS.slice(1) : [s.cat];
     for (const g of groups) {
-      const list = camps.filter((c) => c.category === g).sort((a, b) => b.updated - a.updated);
+      const list = camps.filter((c) => c.category === g);
+      // numbered folders (email flows) keep their order; the rest show the newest first
+      list.sort(list.every((c) => /^\d/.test(c.name)) ? (a, b) => a.name.localeCompare(b.name) : (a, b) => b.updated - a.updated);
       const rows = list.map((c) => {
         const as = c.assets.filter((a) => matches(a, s));
         if (!as.length) return "";
@@ -139,9 +143,13 @@
     idx = i;
     const a = current[i];
     const media = $("#lbMedia");
-    media.innerHTML = a.kind === "video" && a.ext !== "GIF" && a.id
-      ? `<iframe src="https://drive.google.com/file/d/${a.id}/preview" allow="autoplay; fullscreen" title="${esc(a.name)}"></iframe>`
-      : `<img src="${esc(a.thumb)}" alt="${esc(a.name)}">`;
+    // videos play from the site's own small preview (works on phones); GIFs loop silently like the original
+    media.innerHTML = a.preview
+      ? `<video src="${esc(a.preview)}" poster="${esc(a.thumb)}" controls playsinline preload="metadata"
+          ${a.ext === "GIF" ? "autoplay muted loop" : "autoplay"} aria-label="${esc(a.name)}"></video>`
+      : a.kind === "video" && a.id
+        ? `<iframe src="https://drive.google.com/file/d/${a.id}/preview" allow="autoplay; fullscreen" title="${esc(a.name)}"></iframe>`
+        : `<img src="${esc(a.thumb)}" alt="${esc(a.name)}">`;
     $("#lbCamp").textContent = `${a.campaign.category} / ${a.campaign.name}${a.sub ? " / " + a.sub : ""}`;
     $("#lbName").textContent = a.name;
     $("#lbFile").textContent = a.file;
