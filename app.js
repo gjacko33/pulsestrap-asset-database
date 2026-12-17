@@ -144,6 +144,9 @@
     const a = current[i];
     const media = $("#lbMedia");
     // videos play from the site's own small preview (works on phones); GIFs loop silently like the original
+    const tall = a.kind === "static" && a.w && a.h / a.w > 1.9; // long emails scroll at readable width
+    media.classList.toggle("scroll", tall);
+    media.scrollTop = 0;
     media.innerHTML = a.preview
       ? `<video src="${esc(a.preview)}" poster="${esc(a.thumb)}" controls playsinline preload="metadata"
           ${a.ext === "GIF" ? "autoplay muted loop" : "autoplay"} aria-label="${esc(a.name)}"></video>`
@@ -153,7 +156,7 @@
     $("#lbCamp").textContent = `${a.campaign.category} / ${a.campaign.name}${a.sub ? " / " + a.sub : ""}`;
     $("#lbName").textContent = a.name;
     $("#lbFile").textContent = a.file;
-    const rows = [["Type", `${{ video: "Video", static: "Static", file: "File" }[a.kind]} (${a.ext})`], ["Ratio", a.ratio], ["Size", a.w ? `${a.w} × ${a.h}` : ""],
+    const rows = [["Type", `${{ video: "Video", static: "Static", file: "File" }[a.kind]} (${a.ext})`], ["Ratio", a.ratio && a.ratio.includes(":") ? a.ratio : ""], ["Size", a.w ? `${a.w} × ${a.h}` : ""],
       ["Length", a.kind === "video" && a.dur ? durFmt(a.dur) : ""], ["File", `${a.mb < 0.1 ? "<0.1" : a.mb} MB`], ["Updated", dateFmt(a.modified)]];
     $("#lbSpecs").innerHTML = rows.filter((r) => r[1]).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("");
     const set = (el, href) => { el.href = href || "#"; el.setAttribute("aria-disabled", href ? "false" : "true"); };
@@ -190,8 +193,33 @@
   let qt;
   $("#q").addEventListener("input", (e) => { clearTimeout(qt); qt = setTimeout(() => go({ q: e.target.value.trim(), camp: "" }), 200); });
   window.addEventListener("hashchange", () => { render(); window.scrollTo(0, 0); });
+  view.addEventListener("load", (e) => e.target.tagName === "IMG" && e.target.closest(".strip") && fade(e.target.closest(".strip")), true);
+
+  const tabs = $("#cats");
+  // tab row and filmstrips: fade whichever edge has more behind it
+  const fade = (el) => {
+    el.classList.toggle("more-l", el.scrollLeft > 2);
+    el.classList.toggle("more-r", el.scrollLeft + el.clientWidth < el.scrollWidth - 2);
+  };
+  const edges = () => [tabs, ...document.querySelectorAll(".strip")].forEach(fade);
+  tabs.addEventListener("scroll", () => fade(tabs), { passive: true });
+  view.addEventListener("scroll", (e) => e.target.classList?.contains("strip") && fade(e.target), { passive: true, capture: true });
+  window.addEventListener("resize", edges);
+  const showTab = () => { const t = tabs.querySelector('[aria-selected="true"]'); if (t) tabs.scrollLeft = t.offsetLeft - (tabs.clientWidth - t.offsetWidth) / 2 - tabs.offsetLeft; edges(); };
+  window.addEventListener("hashchange", showTab);
+
+  // small screens: the tall header slides away on scroll down and comes back on scroll up
+  const bar = $(".topbar");
+  let lastY = 0;
+  window.addEventListener("scroll", () => {
+    const y = window.scrollY;
+    const small = window.matchMedia("(max-width: 60rem)").matches;
+    bar.classList.toggle("away", small && y > lastY && y > bar.offsetHeight);
+    lastY = y;
+  }, { passive: true });
 
   $("#rootLink").href = folderUrl(DB.root);
   $("#built").textContent = `Synced from Google Drive on ${new Date(DB.built * 1000).toLocaleString("en-GB", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}.`;
   render();
+  showTab();
 })();
